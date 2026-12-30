@@ -55,6 +55,9 @@ class Audit(unittest.TestCase):
             root = Path(tmp)
             for name in ("references", "scripts", "assets"):
                 shutil.copytree(g.ROOT / name, root / name)
+            (root / "infrastructure").mkdir()
+            for template in ("main.tf", "swp.tf", ".terraform.lock.hcl"):
+                shutil.copy(g.ROOT / "infrastructure" / template, root / "infrastructure")
             for file in ("SKILL.md", "manifest.json"):
                 shutil.copy(g.ROOT / file, root)
             original = g.ROOT / "SKILL.md"

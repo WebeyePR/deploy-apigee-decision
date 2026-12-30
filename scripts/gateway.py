@@ -97,6 +97,11 @@ def verify_package():
                 actual[p.relative_to(ROOT).as_posix()] = hashlib.sha256(
                     p.read_bytes()
                 ).hexdigest()
+    for name in ("main.tf", "swp.tf", ".terraform.lock.hcl"):
+        path = ROOT / "infrastructure" / name
+        check(not path.parent.is_symlink() and path.is_file() and not path.is_symlink(),
+              "基础设施模板缺失或包含链接")
+        actual["infrastructure/" + name] = hashlib.sha256(path.read_bytes()).hexdigest()
     check(actual == expected, "技能文件缺失或有改动，请重新取得同一版本的完整目录")
 
 

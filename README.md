@@ -35,7 +35,7 @@ python3 -B scripts/gateway.py preview transparent --location global --endpoint a
 ## 怎样确认生效
 
 - 网关将对话送到 Developer API 的 Decision 2 评分，高风险拒绝，中风险标记后放行。先确认数据处理许可。仅检查经过网关的请求，不能保证识别全部蒸馏行为。
-- AI 依据 [安装指南](references/install.md) 和 [有感](references/explicit.md) 或 [无感](references/transparent.md) 分支执行。脚本负责预检、Apigee 分阶段创建与发布，网络、IAM、证书和工作负载需 AI 使用云端工具另行配置。
+- AI 依据 [安装指南](references/install.md) 和 [有感](references/explicit.md) 或 [无感](references/transparent.md) 分支执行。脚本负责预检、Apigee 分阶段创建与发布，全新环境可用 [Terraform 预览并创建私网、服务账号与 SWP](references/infrastructure.md)。证书准备、模型权限、扩展绑定及工作负载仍需 AI 按指南完成。
 - 要求分别出示正常正文、策略拒绝、生成审计和直连限制的证据。未接入设备或仍有直连权限的账号可能绕过网关。
 - 中断时保留仓库外的私有工作目录和原提交号，让 AI 按 [验收与恢复](references/verify.md) 接手。停止安装不会自动停止计费。
 

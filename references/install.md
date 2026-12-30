@@ -1,6 +1,6 @@
 # 单项目首次安装
 
-以下命令由 AI 执行。控制端用 Bash，工作目录为技能根。脚本仅用标准库，探针另装依赖。变量以本轮确认值设置，不执行外部配置中的命令。脚本不会配置网络或 IAM，这些步骤由 AI 用 gcloud 和官方 CLI 指南逐项执行。支持同项目、非对等互联、Google 管理密钥、独立环境及单个调用账号。共享 VPC、CMEK、数据驻留、多账号或已部署同名代理须先单独设计差异，勿迁移或重建已有组织。
+以下命令由 AI 执行。控制端用 Bash，工作目录为技能根。脚本仅用标准库，探针另装依赖。变量以本轮确认值设置，不执行外部配置中的命令。全新隔离安装优先选 [Terraform](infrastructure.md)，复用客户资源时用 CLI。支持同项目、非对等互联、Google 管理密钥、独立环境及单个调用账号。共享 VPC、CMEK、数据驻留、多账号或已部署同名代理须先单独设计差异，勿迁移或重建已有组织。
 
 ## 配置与盘点
 
@@ -30,7 +30,7 @@ gw plan
 ## 批准后创建
 
 - 由有相应权限的操作者按 inventory 缺项执行 gc services enable，按需另启用 serviceusage、cloudresourcemanager、run、logging、构建和镜像 API。确认结算。按[官方非对等 PAYG 开通步骤](https://docs.cloud.google.com/apigee/docs/api-platform/get-started/install-cli-non-peered-paygo)核对区域、服务代理及配额，执行 gc beta services identity create --service=apigee.googleapis.com。若要求 CMEK 或分析区不同，停止使用 org 快捷步骤，按官方流程单独创建。操作账号须有相应的 Apigee 资源管理、网络和服务账号部署权限，不授予项目 Owner。
-- 缺少身份时 gc iam service-accounts create 创建 caller 和 runtime。部署者仅对所需身份具备 actAs。按 [Apigee 后端认证](https://docs.cloud.google.com/apigee/docs/api-platform/security/google-auth/overview) 核对 Apigee 服务代理代表 runtime 签发令牌权限。有感仅 runtime 需要业务模型预测权限，无感仅 caller 需要。优先最小权限 aiplatform.endpoints.predict，按实际 API 增补必要权限。暂不撤原权限。
+- 使用 Terraform 时延后至实例就绪，由模板创建账号，应用后再补以下权限。仅手动路径缺少身份时 gc iam service-accounts create 创建 caller 和 runtime。部署者仅对所需身份具备 actAs。按 [Apigee 后端认证](https://docs.cloud.google.com/apigee/docs/api-platform/security/google-auth/overview) 核对 Apigee 服务代理代表 runtime 签发令牌权限。有感仅 runtime 需要业务模型预测权限，无感仅 caller 需要。优先最小权限 aiplatform.endpoints.predict，按实际 API 增补必要权限。暂不撤原权限。
 - 客户在 Secret Manager 录入仅限 Generative Language API 的有效付费凭据。授权发布者读取指定 secret，运行身份无需直接读它。批准测试后设置 CO 为 plan 返回的确认码，在创建收费环境前运行 gw decision-test --confirm "$CO/decision-test"，用两条合成数据验证五项评分及正常与拦截分界。若密钥按来源受限，在授权网络执行，不放宽密钥。密钥在发布时复制入加密 KVM，轮换后须同步更新。避免 Debug/Trace 记录正文。
 - CO 为 plan 的发布确认码。它只用于避免计划混用，不代替身份授权，不能证明测试已执行。下表每个阶段单独运行 `gw 阶段 --confirm "$CO/阶段"`，例如 `gw instance --confirm "$CO/instance"`。只执行缺少项。不要循环提交。每步按下表验证实际资源，返回操作名时先执行下方只读检查。
 
@@ -50,6 +50,8 @@ gw plan
 脚本在下一次创建或发布前也会复查操作。同步返回的资源、网络和 IAM 变更须另查。换版本会改变确认码，未完任务请用原提交和原工作目录恢复。
 
 ## 私网与发布
+
+**二选一**。全新独立环境按 [Terraform 流程](infrastructure.md) 配置，完成后直接继续 gw check。以下仅适用于手动路径。
 
 优先新建隔离的 custom VPC 和普通 IPv4 子网，检查实例接受 PSC 消费项目。设置 NET、SUB、PSC、ATTACH、ZONE。仅在不存在时运行，ATTACH 从实例回读。
 ```bash

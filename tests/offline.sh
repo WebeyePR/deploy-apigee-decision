@@ -41,3 +41,4 @@ for args, expected in cases:
     assert "结论 " + expected in out and "发布确认码" not in out
 print("6 项离线初筛通过")
 PY
+python3 -B tests/infra_test.py

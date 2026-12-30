@@ -18,3 +18,11 @@
 !/assets/**/
 !/assets/**/*.xml
 !/assets/**/*.js
+!/infrastructure/
+!/infrastructure/*.tf
+!/infrastructure/.terraform.lock.hcl
+!/infrastructure/tests/
+!/infrastructure/tests/*.tftest.hcl
+!/.github/
+!/.github/workflows/
+!/.github/workflows/offline.yml
