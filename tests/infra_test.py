@@ -46,6 +46,20 @@ class Infrastructure(unittest.TestCase):
             with self.assertRaises(SystemExit):
                 infra.render(dict(self.cfg, mode="transparent"), dict(self.swp, **bad))
 
+    def test_lifecycle(self):
+        item = dict(mode="managed", address="google_compute_network.private", change={})
+        plan = dict(errored=False, applyable=True, complete=True, resource_changes=[item])
+        for mode in ("upgrade", "rollback", "retire"):
+            item["change"]["actions"] = ["delete" if mode == "retire" else "update"]
+            infra.lifecycle(plan, mode)
+            for actions in [["delete","create"],["create"],["update" if mode=="retire" else "delete"]]:
+                item["change"]["actions"] = actions
+                with self.assertRaises(SystemExit):
+                    infra.lifecycle(plan, mode)
+        item.update(address="google_compute_network.other", change={"actions":["delete"]})
+        with self.assertRaises(SystemExit):
+            infra.lifecycle(plan, "retire")
+
     def test_review(self):
         item = dict(mode="managed", address="demo", change=dict(actions=["create"]))
         plan = dict(errored=False, applyable=True, complete=True, resource_changes=[item])

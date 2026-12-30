@@ -22,6 +22,7 @@ variable "deployment" {
     proxy_host   = optional(string, "")
     certificate  = optional(string, "")
     ca_pool      = optional(string, "")
+    create_ca    = optional(bool, false)
     number       = string
   })
   validation {
@@ -131,3 +132,20 @@ output "network" { value = google_compute_network.private.name }
 output "subnet" { value = google_compute_subnetwork.clients.name }
 output "tag" { value = "${local.name}-probe" }
 output "psc" { value = google_compute_forwarding_rule.psc.name }
+
+# 仅新增专用角色及一个成员。避免覆盖已有项目 IAM 策略。
+resource "google_project_iam_custom_role" "predict" {
+  role_id     = "gateway_${replace(local.name, "-", "_")}_predict"
+  title       = "Gateway ${local.name} prediction"
+  permissions = ["aiplatform.endpoints.predict"]
+  depends_on  = [data.google_project.target]
+}
+locals {
+  predictor = local.swp ? local.d.caller : local.d.runtime
+}
+resource "google_project_iam_member" "predict" {
+  project    = local.d.project
+  role       = google_project_iam_custom_role.predict.name
+  member     = "serviceAccount:${local.predictor}"
+  depends_on = [google_service_account.identity, google_network_security_authz_policy.decision]
+}

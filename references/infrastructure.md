@@ -13,9 +13,23 @@
 | number、attachment | 项目编号和实例原样返回的 serviceAttachment；逐项与当前项目、区域和实例核对，生产者项目可能不同 |
 | subnet | 获批的空闲 RFC1918 普通子网，建议 /24 |
 | 仅无感 proxy_subnet、proxy_host | 独立代理专用段，建议 /23，另选受前端证书覆盖的私网域名 |
-| 仅无感 certificate、ca_pool | 同项目同区已有区域证书名和专用 CA 池名，均为短名。核对有效期、SAN、根 CA 启用状态和 Network Security 服务代理已存在。缺失时按无感指南先准备证书与 CA |
+| 仅无感 certificate、ca_pool | 同项目同区的前端证书及检查 CA 池短名。核对 SAN、有效期、Network Security 服务代理和证书信任范围 |
+| 仅无感 create_ca | 默认字符串 no，复用含已启用根 CA 的专用池。选 yes 会另建收费 DevOps 池与启用删除保护的根 CA，需明确确认。先核实池名未占用 |
 
-账号名、环境、区域和模式从 config.json 获取。确认所有地址段与对等网络、现有路由无冲突。模板仅对带专用标签的 IPv4 探针限制出口。不授予模型权限，不生成证书私钥。
+账号名、环境、区域和模式从 config.json 获取。确认所有地址段与对等网络、现有路由无冲突。模板仅对带专用标签的 IPv4 探针限制出口。Terraform 创建仅含 [aiplatform.endpoints.predict](https://docs.cloud.google.com/vertex-ai/generative-ai/docs/access-control) 的项目自定义角色，有感授予 runtime，无感授予 caller。该权限覆盖项目内可预测的资源，不限于模型名单。必须确认项目级授权范围且禁止未受管主体模拟这些账号。模板不创建账号密钥，不生成前端证书私钥。
+
+### 无感前端证书
+
+先用 [Certificate Manager](https://docs.cloud.google.com/certificate-manager/docs/reference/certificate-manager/rest/v1/projects.locations.certificates) 核对已有证书。若缺失，请客户通过组织 PKI 提供经过批准的 PEM 链、匹配的私钥文件和可信根路径。禁止把内容发给 AI。仅当允许在受控签发机器上导入时用以下命令。需要 OpenSSL 3，叶证书排第一，使用明确的代理 DNS SAN，私钥权限 600。检查与导入分开执行。
+
+```bash
+files=("$F" "$WORK/network.json" "$CHAIN" "$KEY" "$CA")
+python3 -B scripts/certificate.py check "${files[@]}"
+# 用户确认受控机器向指定项目上传证书和私钥，核对摘要后再单独执行
+python3 -B scripts/certificate.py import "${files[@]}" --confirm "$CERT_CODE"
+```
+
+证书导入使用 create，不覆盖同名资源。仅支持本地可非交互读取的 PEM，硬件密钥或受密码保护的密钥走组织既有流程。检查 CA 用于签发流量检查证书，不能替代代理前端证书。更换证书后重新验证 TLS。
 
 ## 2. 预览并核对差异
 
@@ -46,6 +60,6 @@ review 仅过滤变更动作，不能验证资源归属。核实完整计划中�
 
 确认同一授权范围且计划摘要未变，核对 SHA-256 后才运行 `tf_cloud apply -input=false approved.plan`。保存计划本身允许直接应用，没有二次交互。失败后先看状态与云端，禁止删除状态、重复初始化或自动 destroy。已建资源可能计费。
 
-读取 `terraform -chdir="$TF" output` 的 network、subnet、tag、psc。检查 PSC 为 ACCEPTED、DNS 和证书匹配。有感按需补 TLS 别名。按安装指南补最小 IAM，仅获准账号可预测。无感必须完成扩展与两条授权策略后才允许接入探针。使用指定网络、子网和标签，应用全流量出站。验证直连限制后再讨论业务切换。
+读取 `terraform -chdir="$TF" output` 的 network、subnet、tag、psc。检查 PSC 为 ACCEPTED、DNS 和证书匹配。有感按需补 TLS 别名。核实预测角色、服务代理和部署者权限。无感 Terraform 会创建扩展及两条授权策略，可能并行完成。在代理发布、授权与证书全部回读之前禁止接入任何工作负载。使用指定网络、子网和标签，应用全流量出站。验证直连限制后再讨论业务切换。
 
 [SWP 子网](https://docs.cloud.google.com/secure-web-proxy/docs/initial-setup-steps) · [TLS 检查](https://docs.cloud.google.com/secure-web-proxy/docs/enable-tls-inspection) · [保存计划](https://developer.hashicorp.com/terraform/cli/commands/plan)

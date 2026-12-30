@@ -18,6 +18,10 @@ variables {
   }
 }
 run "explicit" {
+  assert {
+    condition     = google_project_iam_member.predict.member == "serviceAccount:${var.deployment.runtime}" && length(google_network_security_authz_policy.decision) == 0
+    error_message = "仅网关身份可以预测"
+  }
   command = plan
   assert {
     condition     = length(google_network_services_gateway.gateway) == 0 && length(google_compute_address.endpoint) == 1 && length(google_dns_record_set.endpoint) == 1 && length(google_privateca_ca_pool_iam_member.issuer) == 0
@@ -25,6 +29,10 @@ run "explicit" {
   }
 }
 run "transparent" {
+  assert {
+    condition     = google_project_iam_member.predict.member == "serviceAccount:${var.deployment.caller}" && google_network_security_authz_policy.decision["decision"].policy_profile == "CONTENT_AUTHZ" && google_network_security_authz_policy.decision["allow"].action == "ALLOW" && !google_network_services_authz_extension.decision[0].fail_open && length(local.paths) == 4
+    error_message = "核对无感授权、故障策略和回源身份"
+  }
   command = plan
   variables {
     deployment = merge(var.deployment, { mode = "transparent", proxy_subnet = "172.23.0.0/23", proxy_host = "proxy.example.test", certificate = "demo-cert", ca_pool = "demo-pool" })
@@ -48,4 +56,14 @@ run "wrong_project" {
   command = plan
   variables { deployment = merge(var.deployment, { number = "321" }) }
   expect_failures = [data.google_project.target]
+}
+run "dedicated_ca" {
+  command = plan
+  variables {
+    deployment = merge(var.deployment, { mode = "transparent", create_ca = true, proxy_subnet = "172.23.0.0/23", proxy_host = "proxy.example.test", certificate = "demo-cert", ca_pool = "demo-pool" })
+  }
+  assert {
+    condition     = google_privateca_ca_pool.inspection[0].tier == "DEVOPS" && google_privateca_certificate_authority.root[0].deletion_protection
+    error_message = "新 CA 必须显式选用并启用删除保护"
+  }
 }

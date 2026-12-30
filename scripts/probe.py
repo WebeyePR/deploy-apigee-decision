@@ -6,6 +6,7 @@ import os
 import re
 import ssl
 import sys
+from datetime import datetime, timezone
 
 import httpx
 from gateway import Path, check, validate
@@ -66,6 +67,9 @@ def main():
     if not swp and not a.direct:
         headers["Host"] = c["host"]
 
+    results = []
+    start = datetime.now(timezone.utc).isoformat()
+
     def run(endpoint, chat=False):
         for bad, msg in enumerate(
             [
@@ -109,10 +113,32 @@ def main():
                 )
                 check(answer.strip() == "2", "未得到预期正文")
 
+            results.append(
+                {
+                    "endpoint": "chat" if chat else "native",
+                    "case": "blocked" if bad else "normal",
+                    "status": r.status_code,
+                    "verified": True,
+                }
+            )
+
     run(url)
     if not swp:
         run(origin + "/gemini/v1/chat/completions", True)
-    print("合成样例通过。还需核验回源和直连")
+    print(
+        json.dumps(
+            {
+                "schema": "gateway-probe-v1",
+                "mode": c["mode"],
+                "start": start,
+                "end": datetime.now(timezone.utc).isoformat(),
+                "checks": results,
+                "upstream_audit": "pending",
+                "direct_access": "pending",
+            },
+            ensure_ascii=False,
+        )
+    )
 
 
 if __name__ == "__main__":

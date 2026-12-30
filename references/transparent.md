@@ -2,7 +2,7 @@
 
 **仅限明确接受限制的试点**。[SWP 内容授权](https://docs.cloud.google.com/service-extensions/docs/configure-extensions-for-swp)曾为 Preview，[Extension Processor 限制](https://docs.cloud.google.com/apigee/docs/api-platform/service-extensions/extension-processor-overview#limitations)列出本模板依赖的 ServiceCallout。首次执行先重查支持矩阵。未取得支持或更换链路复验前不得承诺生产支持。不要改用 Flash 或放行失败。禁止开启正文日志。
 
-使用 Terraform 时先完成第 2 步的证书和 CA 准备，再按[自动化指南](infrastructure.md)创建网络与代理。已自动创建的资源只回读，禁止重复创建。第 4 步起两条路径一致。
+使用 Terraform 时先完成第 2 步的证书和 CA 准备，再按[自动化指南](infrastructure.md)创建网络与代理。已自动创建的资源只回读，禁止重复创建。Terraform 路径同样需要发布 Apigee 代理，但必须跳过第 4 步的三个 import 命令，直接按第 5 步核对 Terraform 结果。
 
 1. 按 install.md 建专用环境和 PSC。确认 HOST 为环境组的私有域名，域名解析与服务附件属客户。确认同区可用 SWP 扩展、内部地址、证书和配额。执行前用本机 gcloud --help 核实 beta 命令。R 是部署区，模型默认 global，不能由代理区推算模型可用区。
 2. 按[初始设置](https://docs.cloud.google.com/secure-web-proxy/docs/initial-setup-steps)在 NET 建普通子网和同区 REGIONAL_MANAGED_PROXY 专用子网，普通子网预留 SWP 地址。按[TLS 检查](https://docs.cloud.google.com/secure-web-proxy/docs/enable-tls-inspection)创建私有 CA 池和启用的根 CA，仅给 Network Security 服务代理在该池签发的权限。创建指向池的 TLS Inspection Policy，绑定 Gateway Security Policy。用 Certificate Manager 区域证书覆盖代理的连接名或 IP SAN。公有证书链或私有 CA 通过受信渠道安装，私钥不进工作区。
