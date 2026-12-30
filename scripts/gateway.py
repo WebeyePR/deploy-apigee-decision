@@ -596,6 +596,7 @@ def main():
             "doctor",
             "discover",
             "status",
+            "operations",
             "resume",
             "example",
             "plan",
@@ -698,7 +699,7 @@ def main():
     )
     if a.action == "status":
         return JOURNAL.summary()
-    if a.action not in ("check", "inventory", "resume"):
+    if a.action not in ("check", "inventory", "resume", "operations"):
         expected = code if a.action == "publish" else code + "/" + a.action
         check(a.confirm == expected, "未确认本阶段")
     missing = identity()
@@ -712,6 +713,10 @@ def main():
                 org and org.get("environments"),
             )
         return
+    if a.action == "operations":
+        events = JOURNAL.read()
+        check(any(e.get("operation") for e in events), "无长操作记录，请用 resume 核对资源")
+        return progress.check_operations(sys.modules[__name__], events)
     if a.action == "resume":
         check("apigee.googleapis.com" not in missing, "请先核对 Apigee API")
         return progress.resume(sys.modules[__name__], JOURNAL)
@@ -752,6 +757,7 @@ def main():
             not any(x["stage"] == a.action for x in events),
             "本阶段已有提交记录。请 resume 回读，勿重复创建",
         )
+        progress.check_operations(sys.modules[__name__], events)
         if a.action in foundation(C):
             return provision(a.action)
         if a.action == "publish":

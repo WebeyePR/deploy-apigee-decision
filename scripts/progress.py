@@ -3,6 +3,7 @@
 import fcntl
 import json
 import os
+import re
 import sys
 import tempfile
 import time
@@ -111,9 +112,28 @@ class Journal:
         return response
 
 
+def check_operations(g, events):
+    """仅 GET 本项目的长操作。旧操作过期时需人工对账，不能推断成功。"""
+    for name in dict.fromkeys(e["operation"] for e in events if e.get("operation")):
+        prefix = f"organizations/{g.P}/operations/"
+        if not isinstance(name, str) or not name.startswith(prefix) or not re.fullmatch(
+            r"[A-Za-z0-9_-]+", name[len(prefix):]
+        ):
+            raise SystemExit("操作名异常或项目不匹配，停止并核对原始操作")
+        result = g.api("/operations/" + name[len(prefix):], absent=True)
+        if not result or result.get("name") != name:
+            raise SystemExit("操作不存在或回读不一致，请核对资源与管理审计，勿重发")
+        if "error" in result:
+            raise SystemExit("长操作失败，请核查操作详情并对账，不自动重试")
+        if result.get("done") is not True:
+            raise SystemExit("长操作尚未完成，请稍后再次只读回查，勿重发")
+        print("长操作已完成，仍需核对实际资源", name)
+
+
 def resume(g, j):
     """只读查找接续点。资源存在不构成归属证明。"""
     j.summary()
+    check_operations(g, j.read())
     tests = [x for x in j.read() if x["stage"] == "decision-test"]
     if not tests or tests[-1]["state"] != "通过":
         print("缺少本计划合成测试通过记录。先确认送检许可及测试费用。")

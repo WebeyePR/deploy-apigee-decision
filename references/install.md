@@ -32,7 +32,7 @@ gw plan
 - 由有相应权限的操作者按 inventory 缺项执行 gc services enable，按需另启用 serviceusage、cloudresourcemanager、run、logging、构建和镜像 API。确认结算。按[官方非对等 PAYG 开通步骤](https://docs.cloud.google.com/apigee/docs/api-platform/get-started/install-cli-non-peered-paygo)核对区域、服务代理及配额，执行 gc beta services identity create --service=apigee.googleapis.com。若要求 CMEK 或分析区不同，停止使用 org 快捷步骤，按官方流程单独创建。操作账号须有相应的 Apigee 资源管理、网络和服务账号部署权限，不授予项目 Owner。
 - 缺少身份时 gc iam service-accounts create 创建 caller 和 runtime。部署者仅对所需身份具备 actAs。按 [Apigee 后端认证](https://docs.cloud.google.com/apigee/docs/api-platform/security/google-auth/overview) 核对 Apigee 服务代理代表 runtime 签发令牌权限。有感仅 runtime 需要业务模型预测权限，无感仅 caller 需要。优先最小权限 aiplatform.endpoints.predict，按实际 API 增补必要权限。暂不撤原权限。
 - 客户在 Secret Manager 录入仅限 Generative Language API 的有效付费凭据。授权发布者读取指定 secret，运行身份无需直接读它。批准测试后设置 CO 为 plan 返回的确认码，在创建收费环境前运行 gw decision-test --confirm "$CO/decision-test"，用两条合成数据验证五项评分及正常与拦截分界。若密钥按来源受限，在授权网络执行，不放宽密钥。密钥在发布时复制入加密 KVM，轮换后须同步更新。避免 Debug/Trace 记录正文。
-- CO 为 plan 的发布确认码。它只用于避免计划混用，不代替身份授权，不能证明测试已执行。下表每个阶段单独运行 `gw 阶段 --confirm "$CO/阶段"`，例如 `gw instance --confirm "$CO/instance"`。只执行缺少项。不要循环提交。每步记录操作名，用 REST GET /v1/返回的操作名 等待完成，无 error 再 GET 资源确认。若直接返回对象则查对象。长操作首次可等 60 分钟，每 30 秒回读，超时转待确认，不重发。
+- CO 为 plan 的发布确认码。它只用于避免计划混用，不代替身份授权，不能证明测试已执行。下表每个阶段单独运行 `gw 阶段 --confirm "$CO/阶段"`，例如 `gw instance --confirm "$CO/instance"`。只执行缺少项。不要循环提交。每步按下表验证实际资源，返回操作名时先执行下方只读检查。
 
 | 阶段 | 回读要求 |
 |---|---|
@@ -42,6 +42,12 @@ gw plan
 | group | HOST 唯一，无其他环境 |
 | attach-instance | 实例附件包含 ENV |
 | attach-group | 组附件只有 ENV |
+
+### 等待长操作
+
+执行 `gw operations` 只读查询本计划记录的 [Apigee 长操作](https://docs.cloud.google.com/apigee/docs/reference/apis/apigee/rest/v1/organizations.operations/get)。依据 [Google 操作状态定义](https://docs.cloud.google.com/apigee/docs/reference/apis/apigee/rest/v1/organizations.operations)，仅当 done 为 true 且没有 error 时继续核对资源。仅“尚未完成”可每 30 秒再查，累计 60 分钟仍未完成则暂停。失败、缺失、权限不足或记录不符时停止并核对管理审计。不要自动重发写请求。
+
+脚本在下一次创建或发布前也会复查操作。同步返回的资源、网络和 IAM 变更须另查。换版本会改变确认码，未完任务请用原提交和原工作目录恢复。
 
 ## 私网与发布
 

@@ -120,6 +120,37 @@ class Recovery(unittest.TestCase):
         self.j.add("decision-test", "通过")
         self.invoke_write("已有提交记录")
 
+    def test_operations(self):
+        g.P = self.cfg["project"]
+        name = f"organizations/{g.P}/operations/op-1"
+        events = [{"operation": name}] * 2
+        with patch.object(g, "api", return_value={"name": name, "done": True, "response": {}}) as api:
+            progress.check_operations(g, events)
+            api.assert_called_once_with("/operations/op-1", absent=True)
+        for result in (None, {"name": name}, {"name": name, "done": False},
+                       {"name": name, "done": True, "error": {"code": 7}},
+                       {"name": "wrong", "done": True}):
+            with patch.object(g, "api", return_value=result), self.assertRaises(SystemExit):
+                progress.check_operations(g, events)
+        for invalid in (name.replace(g.P, "different"), name + "/other", name + "?alt=json"):
+            with patch.object(g, "api") as api, self.assertRaises(SystemExit):
+                progress.check_operations(g, [{"operation": invalid}])
+            api.assert_not_called()
+
+    def test_pending_blocks_next_write(self):
+        self.j.add("decision-test", "通过")
+        self.j.add("org", "已应答，待核实", operation="organizations/sample-app-123/operations/op1")
+        with (patch.object(sys, "argv", ["gateway.py", "instance", str(self.file),
+              "--confirm", self.code + "/instance"]),
+              patch.object(g, "identity", return_value=[]),
+              patch.object(g, "gc", return_value={"billingEnabled": True}),
+              patch.object(g, "api", return_value={"name": "organizations/sample-app-123/operations/op1"}) as api,
+              patch.object(g, "provision") as provision,
+              self.assertRaisesRegex(SystemExit, "尚未完成")):
+            g.main()
+        api.assert_called_once_with("/operations/op1", absent=True)
+        provision.assert_not_called()
+
     def test_read_only_resume(self):
         g.C = self.cfg
         with patch.object(g, "api", return_value=None) as api:
