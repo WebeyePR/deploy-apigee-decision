@@ -25,11 +25,13 @@ def doctor():
         print("✓" if ready else "缺少", binary, purpose)
         if not ready:
             missing.append(binary)
-    print(
-        "下一步：example 生成配置 → plan 预览。登录、权限、区域、结算需另跑 inventory。"
-    )
-    if sys.version_info < (3, 10) or "gcloud" in missing:
-        raise SystemExit("仅可准备离线资料，请先安装 Python 3.10+ 与 Google Cloud CLI")
+    if sys.version_info < (3, 10):
+        raise SystemExit("请安装 Python 3.10+")
+    print("离线规划可用。先用 preview 选择方案。")
+    if "gcloud" in missing:
+        print("云端操作暂不可用，需要 Google Cloud CLI。")
+    else:
+        print("尚未验证云端身份、权限与结算。")
 
 
 class Journal:

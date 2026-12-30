@@ -581,9 +581,14 @@ def main():
     global C, P, E, JOURNAL
     import progress
 
+    if sys.argv[1:2] == ["preview"]:
+        verify_package()
+        import preview
+        return preview.main(sys.argv[2:])
+
     p = argparse.ArgumentParser(
         description="Apigee Decision 2 · 默认按阶段执行，不自动开通付费服务",
-        epilog="首次使用：doctor → example → plan → inventory。中断后：status 查看本地记录，resume 只读回查云端。",
+        epilog="首次使用：doctor → preview explicit 或 preview transparent → example → plan → inventory。中断后：status 查看本地记录，resume 只读回查云端。",
     )
     p.add_argument(
         "action",

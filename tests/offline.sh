@@ -23,3 +23,21 @@ PY
 for suite in selftest audit_test recovery_test; do
   python3 -B "scripts/$suite.py"
 done
+python3 -B - <<'PY'
+import subprocess, sys
+base = [sys.executable, "-B", "scripts/gateway.py", "preview"]
+common = ["--inspection", "yes", "--private-network", "yes"]
+cases = [
+    (["explicit"], "待确认"),
+    (["explicit", *common, "--change-client", "yes"], "满足初筛条件"),
+    (["transparent", "--location", "regional"], "不适用"),
+    (["transparent", "--egress", "no"], "不适用"),
+    (["transparent", "--endpoint", "other.example.org"], "不适用"),
+    (["transparent", *common, "--egress", "yes", "--location", "global",
+      "--endpoint", "aiplatform.googleapis.com"], "满足初筛条件"),
+]
+for args, expected in cases:
+    out = subprocess.check_output(base + args, text=True)
+    assert "结论 " + expected in out and "发布确认码" not in out
+print("6 项离线初筛通过")
+PY

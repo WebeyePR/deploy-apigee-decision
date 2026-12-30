@@ -7,7 +7,7 @@
 1. 执行 python3 --version、gcloud version。经允许用 gcloud config configurations list 在本机核对候选，避免粘贴完整清单。缺依赖按[官方安装](https://cloud.google.com/sdk/docs/install)适配平台，经许可安装。新建配置用 gcloud config configurations create "$CFG" --no-activate，已登录时复用已核实的配置。仅在缺登录时由本人执行 `gcloud auth login`（当前配置正是目标时）或 `gcloud auth login "$ACCOUNT" --configuration="$CFG"`（指定配置）。确认当前身份可用，禁止重写 ADC。禁用命令跟踪和 HTTP 调试。
    已获只读授权且只有项目、配置名和操作账号时，先运行 `python3 -B scripts/gateway.py discover --configuration="$CFG" --project="$P" --account="$ACCOUNT"`。它检查两种首装所需 API、组织、环境与部署，不读取密钥。现有环境不因首装依赖缺失而自动补开 API。
 
-2. 在仓库外创建专用私有目录，设 WORK、ACCOUNT、CFG、P、R、ENV、INSTANCE、HOST、CALLER、RUNTIME。ENV 同时作新环境组和无感 SWP 名，HOST 用唯一小写私有 FQDN。无感用 extproc 开头的独立域名。调用和运行身份均用本项目不同的自定义服务账号邮箱。首次只选一个实际开放的 gemini- 文本模型，使用 global。mode 为 explicit 或 transparent。secret 为本项目密钥名称，version 为数字字符串。配置无密钥值。
+2. 在仓库外创建专用私有目录，设 WORK、ACCOUNT、CFG、P、R、ENV、INSTANCE、HOST、CALLER、RUNTIME。ENV 同时作新环境组和无感 SWP 名，HOST 用唯一小写私有 FQDN。无感使用独立域名，建议以 extproc 开头便于辨认。调用和运行身份均用本项目不同的自定义服务账号邮箱。首次只选一个实际开放的 gemini- 文本模型，使用 global。mode 为 explicit 或 transparent。secret 为本项目密钥名称，version 为数字字符串。配置无密钥值。
 
 ```bash
 umask 077

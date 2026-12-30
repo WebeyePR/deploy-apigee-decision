@@ -12,6 +12,13 @@
 
 AI 需要 Linux、macOS 或 WSL 中的 Bash、Git、Python 3.10+。云端操作需要 gcloud 和相应权限，离线策略测试需要 Node.js 18+。只能聊天或浏览网页的 AI 可以讲解方案，不能代为执行。
 
+也可在仓库根离线预览，无需项目、密钥或 gcloud。
+
+```bash
+python3 -B scripts/gateway.py preview explicit
+python3 -B scripts/gateway.py preview transparent --location global --endpoint aiplatform.googleapis.com
+```
+
 ## 选哪一种
 
 | | 有感 · 推荐先试 | 无感 · 隔离试点 |
