@@ -75,8 +75,9 @@ resource "google_compute_subnetwork" "clients" {
   ip_cidr_range = local.d.subnet
 }
 resource "google_compute_address" "endpoint" {
-  for_each     = toset(local.swp ? ["psc", "swp"] : ["psc"])
-  name         = "${local.name}-${each.key}"
+  for_each = toset(local.swp ? ["psc", "swp"] : ["psc"])
+  # SWP 预留地址必须与网关短名一致。PSC 继续使用独立名称。
+  name         = each.key == "swp" ? local.name : "${local.name}-${each.key}"
   address_type = "INTERNAL"
   subnetwork   = google_compute_subnetwork.clients.id
 }

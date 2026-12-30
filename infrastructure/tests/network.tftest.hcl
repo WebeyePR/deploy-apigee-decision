@@ -77,6 +77,10 @@ run "dedicated_ca" {
 }
 
 run "reuse_transparent" {
+  assert {
+    condition     = google_compute_address.endpoint["swp"].name == google_network_services_gateway.gateway[0].name && google_compute_address.endpoint["psc"].name == "${var.deployment.environment}-psc"
+    error_message = "SWP 预留地址须与网关同名，PSC 地址须独立"
+  }
   command = plan
   variables {
     deployment = merge(var.deployment, { reuse_instance = true, mode = "transparent", proxy_subnet = "172.23.0.0/23", proxy_host = "proxy.example.test", certificate = "demo-cert", ca_pool = "demo-pool" })

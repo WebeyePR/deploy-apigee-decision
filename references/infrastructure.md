@@ -20,6 +20,8 @@
 
 账号名、环境、区域和模式从 config.json 获取。确认所有地址段与对等网络、现有路由无冲突。模板仅对带专用标签的 IPv4 探针限制出口。Terraform 创建仅含 [aiplatform.endpoints.predict](https://docs.cloud.google.com/vertex-ai/generative-ai/docs/access-control) 的项目自定义角色，有感授予 runtime，无感授予 caller。该权限覆盖项目内可预测的资源，不限于模型名单。必须确认项目级授权范围且禁止未受管主体模拟这些账号。模板不创建账号密钥，不生成前端证书私钥。
 
+**无感地址**　同区预留的 SWP 内网地址资源必须使用网关短名（environment），PSC 用 environment 加 `-psc`。先检查两者均未占用。遇到 `resource.addresses` 提示地址已用，先核对地址名称、区域、使用方和计划归属。不要释放现有业务地址。旧状态若计划替换地址，暂停首装，单独评估 DNS、防火墙及代理的影响。
+
 ### 无感前端证书
 
 先用 [Certificate Manager](https://docs.cloud.google.com/certificate-manager/docs/reference/certificate-manager/rest/v1/projects.locations.certificates) 核对已有证书。若缺失，请客户通过组织 PKI 提供经过批准的 PEM 链、匹配的私钥文件和可信根路径。禁止把内容发给 AI。仅当允许在受控签发机器上导入时用以下命令。需要 OpenSSL 3，叶证书排第一，使用明确的代理 DNS SAN，私钥权限 600。检查与导入分开执行。
