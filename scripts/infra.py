@@ -141,17 +141,46 @@ def lifecycle(plan, action):
         print(op, name)
 
 
+def check_pair(a, na, b, nb):
+    render(a, na)
+    render(b, nb)
+    check(a["mode"] == "explicit" and b["mode"] == "transparent"
+          and a.get("reuse") == b.get("reuse") == "instance", "请按有感、无感顺序提供两份实例复用配置")
+    check(all(a[k] == b[k] for k in ("project", "region", "instance"))
+          and all(na[k] == nb[k] for k in ("number", "attachment")), "项目、区域、实例或 PSC 附件不一致")
+    check(a["environment"] != b["environment"], "两套环境必须独立")
+    check(len({a["host"], b["host"], nb["proxy_host"]}) == 3, "三处域名不能重复")
+    check(len({a["caller"], a["runtime"], b["caller"], b["runtime"]}) == 4, "四个账号必须独立")
+    check(not any(network(na["subnet"]).overlaps(network(nb[k]))
+                  for k in ("subnet", "proxy_subnet")), "两套网络地址重叠")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     modes = parser.add_subparsers(dest="mode", required=True)
     prep = modes.add_parser("prepare")
     prep.add_argument("config", type=Path)
     prep.add_argument("network", type=Path)
+    pair = modes.add_parser("pair", help="离线核对同实例两份试装目录")
+    pair.add_argument("directories", type=Path, nargs=2)
     modes.add_parser("review")
     for name in ("upgrade", "rollback", "retire"):
         modes.add_parser(name, help="只读检查保存计划的 JSON，不应用计划")
     args = parser.parse_args()
     verify_package()
+    if args.mode == "pair":
+        a, b = (d.resolve() for d in args.directories)
+        check(not a.is_relative_to(b) and not b.is_relative_to(a), "请使用互不嵌套的独立目录")
+        values = []
+        for d in (a, b):
+            check(not d.is_relative_to(ROOT) and d.stat().st_mode & 0o077 == 0, "请使用仓库外私有目录")
+            for name in ("config.json", "network.json"):
+                path = d / name
+                check(path.is_file() and not path.is_symlink(), "缺少配置或含链接")
+                values.append(json.loads(path.read_text()))
+        check_pair(*values)
+        print("双模式配置交叉检查通过。仍须核对云端占用、容量、证书、权限与费用。")
+        return
     if args.mode == "review":
         return review(json.load(sys.stdin))
     if args.mode != "prepare":

@@ -23,6 +23,20 @@ class Infrastructure(unittest.TestCase):
         self.swp = dict(self.opts, proxy_subnet="172.23.0.0/23", proxy_host="proxy.example.test",
                         ca_pool="demo-pool", certificate="demo-cert")
 
+    def test_pair(self):
+        a = dict(self.cfg, mode="explicit", reuse="instance")
+        b = dict(a, mode="transparent", host="second.example.test", environment="second",
+                 caller="second-" + a["caller"], runtime="second-" + a["runtime"])
+        nb = dict(self.swp, subnet=str(infra.ipaddress.IPv4Network(int(infra.network(self.swp["proxy_subnet"]).broadcast_address) + 1).supernet(new_prefix=24)))
+        infra.check_pair(a, self.opts, b, nb)
+        for cfg, opts in [
+            ({"environment": a["environment"]}, {}), ({"caller": a["runtime"]}, {}),
+            ({"instance": "another"}, {}), ({}, {"proxy_host": a["host"]}),
+            ({}, {"subnet": self.opts["subnet"]}), ({}, {"proxy_subnet": self.opts["subnet"]}),
+        ]:
+            with self.assertRaises(SystemExit):
+                infra.check_pair(a, self.opts, dict(b, **cfg), dict(nb, **opts))
+
     def test_prepare(self):
         for mode, opts in [("explicit", self.opts), ("transparent", self.swp)]:
             with tempfile.TemporaryDirectory() as work:

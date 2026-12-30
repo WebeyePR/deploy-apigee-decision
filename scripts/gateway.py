@@ -737,6 +737,7 @@ def main():
         )
         if C.get("reuse"):
             print("复用现有组织和实例", C["instance"], "仅新增隔离环境及配套资源")
+        print("计划和确认码不代表初筛通过或已授权。请核对 preview、inventory 和费用。新增环境单独计费。")
         print("计划模板（未查询云端，不代表全部新建）")
         print(json.dumps(foundation(C), indent=2))
         return
