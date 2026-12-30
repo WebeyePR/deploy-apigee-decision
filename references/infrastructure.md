@@ -4,7 +4,7 @@
 
 ## 1. 确认一次，自动取值
 
-给用户一份摘要，列出目标、地址段、身份、权限、区域、持续费用及不覆盖的工作负载。询问能否新建独立网络和账号。无感还要确认能否启用 TLS 检查、向指定池授予签发权限及限制出口。已授权的同一范围不重复询问。
+给用户一份摘要，列出目标、地址段、身份、权限、区域、持续费用及不覆盖的工作负载。询问能否新建独立网络、账号、项目自定义角色并给专用账号新增项目级预测权限。Terraform 显示新增 IAM member 仍会写入项目 IAM 政策。确认时列清成员、权限和清理方式，禁止覆盖整份政策或删除其他成员。无感还要确认能否启用 TLS 检查、向指定池授予签发权限及限制出口。已授权的同一范围不重复询问。
 
 先按安装指南完成合成检查与 Apigee 实例创建或复用核查。使用 Terraform 1.14.3 和锁定的 Google provider。核对账号、组织策略、配额、资源名无冲突。AI 在私有 WORK 下创建 network.json，所有值为字符串，字段如下。
 
@@ -16,7 +16,7 @@
 | 仅无感 certificate、ca_pool | 同项目同区的前端证书及检查 CA 池短名。核对 SAN、有效期、Network Security 服务代理和证书信任范围 |
 | 仅无感 create_ca | 默认字符串 no，复用含已启用根 CA 的专用池。选 yes 会另建收费 DevOps 池与启用删除保护的根 CA，需明确确认。先核实池名未占用 |
 
-**复用已有池**　先按 [Google SWP 指南](https://docs.cloud.google.com/secure-web-proxy/docs/enable-tls-inspection)核对 Network Security 服务代理、池及继承权限。官方示例使用 `roles/privateca.certificateManager`。仅见 `certificateRequester` 时，不能据此判定有效权限或自动扩权。由池管理员核实签发能力及授权范围，未确认则暂停。已有池的 IAM 不纳入新 Terraform 状态，清理时保留。旧版状态含 issuer 时禁止直接套用新模板，以免计划删除原授权。
+**复用已有池**　先按 [Google SWP 指南](https://docs.cloud.google.com/secure-web-proxy/docs/enable-tls-inspection)核对 Network Security 服务代理、池及继承权限。官方示例使用 `roles/privateca.certificateManager`。[角色权限表](https://docs.cloud.google.com/iam/docs/roles-permissions/privateca)显示 `certificateRequester` 包含签发所需的 `privateca.certificates.create`，不含 Manager 的额外读取权限。核对同一服务代理、池、绑定条件和现有 TLS 策略，获准试验时用独立入口实际验证证书链和请求。不能仅凭角色名判定兼容或自动扩权。由池管理员核实签发能力及授权范围，未确认则暂停。已有池的 IAM 不纳入新 Terraform 状态，清理时保留。旧版状态含 issuer 时禁止直接套用新模板，以免计划删除原授权。
 
 账号名、环境、区域和模式从 config.json 获取。确认所有地址段与对等网络、现有路由无冲突。模板仅对带专用标签的 IPv4 探针限制出口。Terraform 创建仅含 [aiplatform.endpoints.predict](https://docs.cloud.google.com/vertex-ai/generative-ai/docs/access-control) 的项目自定义角色，有感授予 runtime，无感授予 caller。该权限覆盖项目内可预测的资源，不限于模型名单。必须确认项目级授权范围且禁止未受管主体模拟这些账号。模板不创建账号密钥，不生成前端证书私钥。
 

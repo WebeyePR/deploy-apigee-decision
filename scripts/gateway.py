@@ -267,6 +267,8 @@ def identity():
     )
     if C["mode"] == "transparent":
         names += " networkservices networksecurity certificatemanager privateca serviceextensions"
+    if C["mode"] == "explicit":
+        names += " iamcredentials"
     missing = sorted({x + ".googleapis.com" for x in names.split()} - services)
     print("缺少 API", missing)
     return missing

@@ -150,3 +150,18 @@ resource "google_project_iam_member" "predict" {
   member     = "serviceAccount:${local.predictor}"
   depends_on = [google_service_account.identity, google_network_security_authz_policy.decision]
 }
+
+# 仅有感代理代表本次专用回源账号签发令牌，禁止在项目范围授予此角色。
+resource "google_project_iam_custom_role" "token" {
+  count       = local.swp ? 0 : 1
+  role_id     = "gateway_${replace(local.name, "-", "_")}_token"
+  title       = "Gateway ${local.name} access token"
+  permissions = ["iam.serviceAccounts.getAccessToken"]
+  depends_on  = [data.google_project.target]
+}
+resource "google_service_account_iam_member" "apigee_token" {
+  count              = local.swp ? 0 : 1
+  service_account_id = google_service_account.identity["runtime"].name
+  role               = google_project_iam_custom_role.token[0].name
+  member             = "serviceAccount:service-${local.d.number}@gcp-sa-apigee.iam.gserviceaccount.com"
+}

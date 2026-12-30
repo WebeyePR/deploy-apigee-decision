@@ -19,6 +19,10 @@ variables {
 }
 run "explicit" {
   assert {
+    condition     = length(google_project_iam_custom_role.token[0].permissions) == 1 && contains(google_project_iam_custom_role.token[0].permissions, "iam.serviceAccounts.getAccessToken") && google_service_account_iam_member.apigee_token[0].member == "serviceAccount:service-${var.deployment.number}@gcp-sa-apigee.iam.gserviceaccount.com"
+    error_message = "有感网关服务代理缺少专用签发绑定"
+  }
+  assert {
     condition     = google_project_iam_member.predict.member == "serviceAccount:${var.deployment.runtime}" && length(google_network_security_authz_policy.decision) == 0
     error_message = "仅网关身份可以预测"
   }
@@ -29,6 +33,10 @@ run "explicit" {
   }
 }
 run "transparent" {
+  assert {
+    condition     = length(google_project_iam_custom_role.token) == 0 && length(google_service_account_iam_member.apigee_token) == 0
+    error_message = "无感模式不能新增回源令牌签发授权"
+  }
   assert {
     condition     = google_project_iam_member.predict.member == "serviceAccount:${var.deployment.caller}" && google_network_security_authz_policy.decision["decision"].policy_profile == "CONTENT_AUTHZ" && google_network_security_authz_policy.decision["allow"].action == "ALLOW" && !google_network_services_authz_extension.decision[0].fail_open && length(local.paths) == 4
     error_message = "核对无感授权、故障策略和回源身份"
