@@ -190,7 +190,7 @@ def resume(g, j):
         if g.api(g.E + path, absent=True) is not None:
             found.append(path)
     for n in files:
-        path = ("/sharedflows/" if n == "gemini-decision2-shared" else "/apis/") + n
+        path = ("/sharedflows/" if n == g.scoped(g.C, "gemini-decision2-shared") else "/apis/") + n
         if g.api(path, absent=True) is not None:
             found.append(path)
     if found or deployed:

@@ -13,7 +13,13 @@ if not shutil.which("node") or int(subprocess.check_output(["node", "-p", "proce
     sys.exit("请安装 Node.js 18+")
 for doc in [Path("README.md"), Path("SKILL.md"), *Path("references").glob("*.md")]:
     for link in re.findall(r'\]\(([^)]+)\)', doc.read_text()):
-        if not link.startswith("https://") and not (doc.parent / link).is_file():
+        if link.startswith("https://"):
+            continue
+        filename, _, anchor = link.partition("#")
+        target = doc.parent / filename if filename else doc
+        if not target.is_file() or (anchor and not re.search(
+            r"^#{1,6} +" + re.escape(anchor) + r"$", target.read_text(), re.M
+        )):
             sys.exit(f"{doc} 引用缺失 {link}")
 example = json.loads(subprocess.check_output([sys.executable, "-B", "scripts/gateway.py", "example"]))
 if not example or any(example.values()):

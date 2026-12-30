@@ -3,7 +3,7 @@
 import json
 import sys
 
-from gateway import Path, check, validate, verify_package
+from gateway import scoped, Path, check, validate, verify_package
 
 verify_package()
 cfg, number, out = sys.argv[1:]
@@ -36,7 +36,7 @@ save(
         "timeout": "5s",
         "failOpen": False,
         "metadata": {
-            "apigee-extension-processor": "transparent-decision",
+            "apigee-extension-processor": scoped(c, "transparent-decision"),
             "apigee-request-body": "true",
         },
     },

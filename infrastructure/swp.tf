@@ -64,7 +64,7 @@ resource "google_network_services_authz_extension" "decision" {
   timeout               = "5s"
   fail_open             = false
   metadata = {
-    "apigee-extension-processor" = "transparent-decision"
+    "apigee-extension-processor" = var.deployment.reuse_instance ? "${var.deployment.environment}-transparent-decision" : "transparent-decision"
     "apigee-request-body"        = "true"
   }
   depends_on = [google_dns_record_set.endpoint, google_compute_forwarding_rule.psc]

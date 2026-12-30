@@ -28,6 +28,8 @@ def render(c, options):
     validate(c)
     keys = ("project", "region", "environment", "mode", "host", "caller", "runtime")
     d = {k: c[k] for k in keys}
+    if c.get("reuse"):
+        d["reuse_instance"] = True
     swp = c["mode"] == "transparent"
     fields = {"subnet", "attachment", "number"}
     if swp:

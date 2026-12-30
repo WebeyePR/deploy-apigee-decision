@@ -45,7 +45,8 @@ def validate(c):
         isinstance(c, dict) and all(isinstance(v, str) for v in c.values()),
         "配置必须是字符串字段字典",
     )
-    check(c.keys() == EXAMPLE.keys(), "字段与 example 不一致。禁止加入密钥值")
+    check("reuse" not in c or c["reuse"] == "instance", "复用只接受 instance")
+    check(c.keys() - {"reuse"} == EXAMPLE.keys(), "字段与 example 不一致。禁止加入密钥值")
     blank = [k for k, v in c.items() if not v.strip()]
     check(
         not blank,
@@ -105,6 +106,10 @@ def verify_package():
     check(actual == expected, "技能文件缺失或有改动，请重新取得同一版本的完整目录")
 
 
+def scoped(c, name):
+    return c["environment"] + "-" + name if c.get("reuse") else name
+
+
 def bundles(c, subject):
     verify_package()
     check(re.fullmatch("[0-9]{10,30}", subject), "缺少调用方 uniqueId")
@@ -135,7 +140,15 @@ def bundles(c, subject):
                 if path.suffix == ".xml":
                     xml = ET.fromstring(s)
                     if len(rel.parts) == 2:
-                        name = xml.attrib["name"]
+                        name = scoped(c, xml.attrib["name"])
+                        rel = rel.with_name(name + ".xml")
+                        xml.set("name", name)
+                    elif xml.tag == "FlowCallout":
+                        target = xml.find("SharedFlowBundle")
+                        check(target is not None and target.text == "gemini-decision2-shared", "共享流程引用异常")
+                        target.text = scoped(c, target.text)
+                    if c.get("reuse") and (len(rel.parts) == 2 or xml.tag == "FlowCallout"):
+                        s = ET.tostring(xml, encoding="unicode")
                 z.writestr(str(rel), s)
         check(name, "缺少代理模板")
         out[name] = buf.getvalue()
@@ -420,7 +433,7 @@ def publish(files):
     ):
         check(api(path, absent=True) is None, "已有配置 " + path)
     routes = {
-        n: ("/sharedflows" if n == "gemini-decision2-shared" else "/apis")
+        n: ("/sharedflows" if n == scoped(C, "gemini-decision2-shared") else "/apis")
         for n in files
     }
     for n, path in routes.items():
@@ -546,6 +559,29 @@ def provision(stage):
     print("已提交，等待并回读", result.get("name", ""))
 
 
+def reuse_guard(stage, events=()):
+    # 复用只允许新增隔离环境。台账缺失时不能认领已有环境。
+    check(stage not in ("org", "instance"), "复用模式禁止创建组织或实例")
+    require_org()
+    inst = api("/instances/" + C["instance"])
+    check(inst.get("state") == "ACTIVE" and inst.get("location") == C["region"]
+          and inst.get("serviceAttachment"), "复用实例状态、区域或 PSC 服务附件不符")
+    if stage in ("inventory", "decision-test", "environment"):
+        check(api(E, absent=True) is None, "环境已存在，请用原台账 resume")
+    else:
+        needed = ["environment", "group", "attach-instance", "attach-group"]
+        for key in needed[:needed.index(stage) if stage in needed else len(needed)]:
+            check(any(e["stage"] == key and e["state"] == "已应答，待核实" for e in events),
+                  "缺少本计划阶段记录 " + key)
+    if stage in ("inventory", "decision-test", "environment", "group"):
+        for group in rows("/envgroups", "environmentGroups"):
+            check(group["name"] != C["environment"] and C["host"] not in group["hostnames"],
+                  "环境组或域名已占用")
+    for name in bundles(C, "100000000000000000000"):
+        path = "/sharedflows/" if name == scoped(C, "gemini-decision2-shared") else "/apis/"
+        check(api(path + name, absent=True) is None, "组织内名称已占用 " + name)
+
+
 def foundation(c):
     env = c["environment"]
     e = {"name": env, "type": "INTERMEDIATE", "deploymentType": "PROXY"}
@@ -553,7 +589,7 @@ def foundation(c):
         e["properties"] = {
             "property": [{"name": "apigee-service-extension-enabled", "value": "true"}]
         }
-    return {
+    stages = {
         "org": (
             "?parent=projects/" + c["project"],
             {
@@ -580,6 +616,11 @@ def foundation(c):
         ),
         "attach-group": ("/envgroups/" + env + "/attachments", {"environment": env}),
     }
+
+
+    if c.get("reuse"):
+        del stages["org"], stages["instance"]
+    return stages
 
 
 def main():
@@ -694,6 +735,8 @@ def main():
             else "1460（仅环境）",
             "。另计私网、证书签发、调用与推理等。待 inventory 核对复用。",
         )
+        if C.get("reuse"):
+            print("复用现有组织和实例", C["instance"], "仅新增隔离环境及配套资源")
         print("计划模板（未查询云端，不代表全部新建）")
         print(json.dumps(foundation(C), indent=2))
         return
@@ -709,6 +752,10 @@ def main():
         check(a.confirm == expected, "未确认本阶段")
     missing = identity()
     if a.action == "inventory":
+        if C.get("reuse"):
+            check("apigee.googleapis.com" not in missing, "无法核查已有 Apigee")
+            reuse_guard("inventory")
+            print("实例和 Apigee 名称初检通过，另查配额、网络、身份与费用")
         if "apigee.googleapis.com" not in missing:
             org = api(absent=True)
             print(
@@ -744,6 +791,8 @@ def main():
             not events or events[-1]["state"] != "提交中",
             "上次写入结果未知，请先 resume 对账，禁止重发",
         )
+        if C.get("reuse"):
+            reuse_guard(a.action, events)
         if a.action == "decision-test":
             JOURNAL.add(a.action, "开始合成测试")
             decision_test()

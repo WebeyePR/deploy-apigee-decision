@@ -33,6 +33,30 @@ class Audit(unittest.TestCase):
             "disableVpcPeering": True,
         }
 
+    def test_reuse_only_reads_and_stops_on_conflicts(self):
+        g.C["reuse"] = "instance"
+        data = {"": self.org, "/envgroups": {},
+                "/instances/instance": {"state": "ACTIVE", "location": g.C["region"],
+                                       "serviceAttachment": "psc"}}
+
+        def read(path="", *, absent=False):
+            return data.get(path)
+
+        with patch.object(g, "api", read):
+            g.reuse_guard("inventory")
+            for stage in ("org", "instance", "publish", "attach-instance", "group"):
+                with self.assertRaises(SystemExit):
+                    g.reuse_guard(stage)
+            for path, value in [
+                (g.E, {}), ("/apis/demo-gemini-gateway", {}),
+                ("/sharedflows/demo-gemini-decision2-shared", {}),
+                ("/instances/instance", {"state": "ACTIVE", "location": "other", "serviceAttachment": "psc"}),
+                ("/envgroups", {"nextPageToken": "next"}),
+                ("/envgroups", {"environmentGroups": [{"name": "old", "hostnames": [g.C["host"]]}]}),
+            ]:
+                with patch.dict(data, {path: value}), self.assertRaises(SystemExit):
+                    g.reuse_guard("decision-test")
+
     def test_shared_only(self):
         with patch.object(
             g, "api", side_effect=[{}, {"deployments": [{"revision": "2"}]}]

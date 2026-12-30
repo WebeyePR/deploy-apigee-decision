@@ -12,7 +12,7 @@ from unittest.mock import patch
 import gateway as g
 
 
-def test(mode, tmp):
+def test(mode, tmp, reuse):
     c = {
         "project": "sample-app-123",
         "configuration": "sandbox",
@@ -28,6 +28,9 @@ def test(mode, tmp):
         "version": "1",
         "instance": "demo",
     }
+    if reuse:
+        c["reuse"] = "instance"
+        assert not {"org", "instance"}.intersection(g.foundation(c))
     g.validate(c)
     g.C = c
     g.P = c["project"]
@@ -56,11 +59,18 @@ def test(mode, tmp):
         ]
         assert x["policyProfile"] == "CONTENT_AUTHZ"
         ext = json.loads((d / "extension.yaml").read_text())
+        assert ext["metadata"]["apigee-extension-processor"] == g.scoped(c, "transparent-decision")
         assert ext["failOpen"] is False and ext["metadata"]["apigee-request-body"] == "true"
     files = g.bundles(c, "123456789012345678901")
     assert len(files) == (2 if mode == "transparent" else 3)
     for name, data in files.items():
         z = zipfile.ZipFile(io.BytesIO(data))
+        assert name.startswith("demo-") == reuse
+        folder = "sharedflowbundle" if name.endswith("-shared") else "apiproxy"
+        assert g.ET.fromstring(z.read(f"{folder}/{name}.xml")).get("name") == name
+        if folder == "apiproxy":
+            flow = g.ET.fromstring(z.read("apiproxy/policies/Run-Decision-2.xml"))
+            assert flow.findtext("SharedFlowBundle") == next(iter(files))
         for path in z.namelist():
             if not path.endswith(".js"):
                 continue
@@ -130,7 +140,7 @@ if(process.argv[2]==="transparent-decision"){
     check(native,{contents:[{parts:[{text:"hello"},part]}]},false);
 }""",
                         js,
-                        name,
+                        name.removeprefix("demo-"),
                     ],
                     check=True,
                 )
@@ -156,6 +166,7 @@ if(process.argv[2]==="transparent-decision"){
         patch.object(g.time, "sleep"),
     ):
         g.publish(files)
+    assert "/sharedflows?action=import&name=" + next(iter(files)) in writes
     assert len([x for x in writes if "action=import" in x]) == len(files)
     with patch.object(g, "api", return_value={"deployments": [{}]}) as m:
         try:
@@ -166,6 +177,7 @@ if(process.argv[2]==="transparent-decision"){
             raise AssertionError("overwrite")
         assert m.call_count == 2
     for bad in [
+        {"reuse": "org"},
         {"project": "../other"},
         {"caller": c["runtime"]},
         {"secret": "bad/secret"},
@@ -193,7 +205,10 @@ if __name__ == "__main__":
         sys.exit("请勿禁用断言")
     with tempfile.TemporaryDirectory() as t:
         for mode in ("explicit", "transparent"):
-            test(mode, Path(t))
+            for reuse in (False, True):
+                folder = Path(t) / (mode + str(reuse))
+                folder.mkdir()
+                test(mode, folder, reuse)
     print(
         "PASS offline only: two modes, policy JS, KVM filters, thresholds, mock publish, identity and conflicts"
     )

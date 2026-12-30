@@ -9,21 +9,22 @@ terraform {
 }
 variable "deployment" {
   type = object({
-    project      = string
-    region       = string
-    environment  = string
-    mode         = string
-    host         = string
-    caller       = string
-    runtime      = string
-    subnet       = string
-    attachment   = string
-    proxy_subnet = optional(string, "")
-    proxy_host   = optional(string, "")
-    certificate  = optional(string, "")
-    ca_pool      = optional(string, "")
-    create_ca    = optional(bool, false)
-    number       = string
+    reuse_instance = optional(bool, false)
+    project        = string
+    region         = string
+    environment    = string
+    mode           = string
+    host           = string
+    caller         = string
+    runtime        = string
+    subnet         = string
+    attachment     = string
+    proxy_subnet   = optional(string, "")
+    proxy_host     = optional(string, "")
+    certificate    = optional(string, "")
+    ca_pool        = optional(string, "")
+    create_ca      = optional(bool, false)
+    number         = string
   })
   validation {
     condition     = contains(["explicit", "transparent"], var.deployment.mode) && var.deployment.caller != var.deployment.runtime && alltrue([for sa in [var.deployment.caller, var.deployment.runtime] : endswith(sa, "@${var.deployment.project}.iam.gserviceaccount.com")]) && can(regex("^([a-z][a-z0-9-]*[a-z0-9]|[a-z])$", var.deployment.environment))

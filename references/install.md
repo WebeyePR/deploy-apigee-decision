@@ -27,6 +27,16 @@ gw plan
 
 3. inventory 只读项目、结算、API 与组织。再查项目有效组织约束、VPC、子网、路由、非重叠 CIDR、DNS、IAM、运行时和模型可用区。通过 [Apigee REST](https://docs.cloud.google.com/apigee/docs/reference/apis/apigee/rest) 回读 organizations/P 下 instances、environments、envgroups、两类 attachments、deployments、共享流程和代理。[部署列表](https://docs.cloud.google.com/apigee/docs/reference/apis/apigee/rest/v1/organizations.environments.deployments/list)必须分别查询默认代理和 sharedFlows=true。配置名与项目 ID 可不同。脚本在配置旁自动创建 .progress.json 和本机进程锁，仅覆盖合成测试和脚本内 Apigee 写入。不同机器或目录无法互锁。另为 IAM、网络、证书、工作负载维护台账。台账只记项目编号、提交、资源名、原版本、操作 ID、结果及时间。绝不保存令牌、KVM 值或原始请求。403、无法认证和请求超时均停止排查。已有同名部署只复验或出升级计划。
 
+## 同项目隔离试装
+
+适用于用户指定的既有项目，有感、无感各用一份新配置。仅复验旧服务时跳过本节，按[验收指南](verify.md)执行。禁止创建或关闭 GCP 项目、变更结算关系。
+
+1. 获准后运行 discover。让用户确认复用的非对等 PAYG 组织和同区 ACTIVE 实例，核对 [PSC 服务附件](https://docs.cloud.google.com/apigee/docs/reference/apis/apigee/rest/v1/organizations.instances)、允许接入的项目与剩余容量。共用实例仍共享容量和故障风险，不能当成全新项目验收。
+2. 在空白配置中增加 `"reuse": "instance"`，instance 填已确认的实例名。每次选择全新 environment、[独立组域名](https://docs.cloud.google.com/apigee/docs/api-platform/fundamentals/environments-overview#hostnames)、调用和运行账号、VPC、地址段、PSC、DNS、工作目录和 Terraform 状态。无感另配代理域名及证书。旧 CA 池仅在确认签发权限与信任范围后复用。不要变更旧账号、策略或业务流量。
+3. `gw plan` 应省略 org、instance，所有代理和共享流程自动加环境名前缀。后文的代理和共享流程名以计划为准，SWP 导入文件和 Terraform 会同步引用。路径和环境级 KVM 名不变。`gw inventory` 检查组织、实例、环境、组、域名及代理重名。缺 API、权限不足或冲突时先停下。网络、账号、配额与证书另查。环境已建后用原目录 resume，不重跑首装盘点。
+4. 分列已有成本、新增小时费和请求预算。确认合成送检、收费时长、可新增资源和清理范围后，先做 decision-test，再从 environment 开始逐步执行下表。仍须新增实例附件和组附件。仅使用独立测试调用方。前后对比旧部署的修订、附件和路由。
+5. 清理先核对本次台账，单独获准后按依赖逆序撤销新增项，包括本次附件。保留项目、组织、实例、原有资源和共用授权。无法证明归属时停下。最后回读残留与计费项。
+
 ## 批准后创建
 
 - 由有相应权限的操作者按 inventory 缺项执行 gc services enable，按需另启用 serviceusage、cloudresourcemanager、run、logging、构建和镜像 API。确认结算。按[官方非对等 PAYG 开通步骤](https://docs.cloud.google.com/apigee/docs/api-platform/get-started/install-cli-non-peered-paygo)核对区域、服务代理及配额，执行 gc beta services identity create --service=apigee.googleapis.com。若要求 CMEK 或分析区不同，停止使用 org 快捷步骤，按官方流程单独创建。操作账号须有相应的 Apigee 资源管理、网络和服务账号部署权限，不授予项目 Owner。
