@@ -1,0 +1,1 @@
+<KeyValueMapOperations name="Read-Decisions-Switch" mapIdentifier="decisions-runtime" continueOnError="false"><ExpiryTimeInSecs>1</ExpiryTimeInSecs><Scope>environment</Scope><Get assignTo="decision.feature" index="1"><Key><Parameter>enabled</Parameter></Key></Get></KeyValueMapOperations>

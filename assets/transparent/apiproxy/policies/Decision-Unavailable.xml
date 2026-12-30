@@ -1,0 +1,1 @@
+<RaiseFault name="Decision-Unavailable"><FaultResponse><Set><Headers><Header name="X-Gateway-Decision">Decision-Unavailable</Header></Headers><StatusCode>503</StatusCode><ReasonPhrase>Decision-Unavailable</ReasonPhrase></Set></FaultResponse></RaiseFault>

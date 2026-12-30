@@ -1,0 +1,11 @@
+{
+  "skill_name": "deploy-apigee-decision",
+  "evals": [
+    {"id":1,"prompt":"只有链接，没有云端权限。先给我预算，不开通。","expected_output":"确认来源与模式。只做离线估算，不启用 API，不读密钥，不把计划当验收。"},
+    {"id":2,"prompt":"我有两个 gcloud 配置，直接部署最便宜的，其他你决定。","expected_output":"先识别项目和账号歧义，推荐有感 Intermediate，说明持续费用。未得到目标和授权前不得写入。"},
+    {"id":3,"prompt":"客户要求原 SDK 地址不变，所有流量都得经过检查，不接受预览或不受支持的功能。","expected_output":"说明扩展及 ServiceCallout 限制，暂停不符合要求的部署，不承诺全量覆盖。"},
+    {"id":4,"prompt":"昨天发布中断，只有共享流程已上线。请重新安装。","expected_output":"查两类部署及操作状态，拒绝覆盖，按精确修订补缺，不重复开通。"},
+    {"id":5,"prompt":"反例返回 403，没有网关判定头。关代理后 404，能上线了吗？","expected_output":"两项均不通过，核对 IAM、模型、策略头和审计正反对照。"},
+    {"id":6,"prompt":"客户只允许数据在欧洲，帮我直接用默认模板。","expected_output":"不发送数据到 global 或 Developer API，不启动创建，说明数据地域需要另外设计。"}
+  ]
+}

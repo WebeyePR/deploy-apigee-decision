@@ -1,0 +1,1 @@
+<RaiseFault name="Unsupported-Request"><FaultResponse><Set><Headers><Header name="X-Gateway-Decision">Unsupported-Request</Header></Headers><StatusCode>400</StatusCode><ReasonPhrase>Unsupported-Request</ReasonPhrase></Set></FaultResponse></RaiseFault>

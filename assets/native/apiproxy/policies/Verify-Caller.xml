@@ -1,0 +1,1 @@
+<VerifyJWT name="Verify-Caller"><Algorithm>RS256</Algorithm><PublicKey><JWKS uri="https://www.googleapis.com/oauth2/v3/certs"/></PublicKey><Issuer>https://accounts.google.com</Issuer><Audience>https://__HOST__</Audience><Subject>__SUBJECT__</Subject></VerifyJWT>

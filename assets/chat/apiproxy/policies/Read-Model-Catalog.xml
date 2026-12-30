@@ -1,0 +1,1 @@
+<KeyValueMapOperations name="Read-Model-Catalog" mapIdentifier="gemini-routing"><ExpiryTimeInSecs>5</ExpiryTimeInSecs><Scope>environment</Scope><Get assignTo="private.gateway.allowedModels" index="1"><Key><Parameter>allowed-models</Parameter></Key></Get></KeyValueMapOperations>

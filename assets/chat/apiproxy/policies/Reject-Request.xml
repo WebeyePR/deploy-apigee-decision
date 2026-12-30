@@ -1,0 +1,1 @@
+<RaiseFault name="Reject-Request"><FaultResponse><Set><StatusCode>400</StatusCode><ReasonPhrase>Unsupported request</ReasonPhrase></Set></FaultResponse></RaiseFault>

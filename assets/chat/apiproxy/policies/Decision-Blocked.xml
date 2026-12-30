@@ -1,0 +1,1 @@
+<RaiseFault name="Decision-Blocked"><FaultResponse><Set><Headers><Header name="X-Gateway-Decision">blocked</Header></Headers><StatusCode>403</StatusCode><ReasonPhrase>Decision-Blocked</ReasonPhrase></Set></FaultResponse></RaiseFault>

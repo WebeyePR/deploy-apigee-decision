@@ -1,0 +1,1 @@
+<APIProxy name="gemini-gateway"><ProxyOperationMode defaultFormat="OPENAI_CHAT_COMPLETIONS">LLM</ProxyOperationMode><Description>Private Gemini</Description></APIProxy>

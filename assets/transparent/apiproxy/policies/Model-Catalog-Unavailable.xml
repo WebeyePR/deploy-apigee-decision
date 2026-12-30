@@ -1,0 +1,1 @@
+<RaiseFault name="Model-Catalog-Unavailable"><FaultResponse><Set><Headers><Header name="X-Gateway-Decision">Model-Catalog-Unavailable</Header></Headers><StatusCode>503</StatusCode><ReasonPhrase>Model-Catalog-Unavailable</ReasonPhrase></Set></FaultResponse></RaiseFault>

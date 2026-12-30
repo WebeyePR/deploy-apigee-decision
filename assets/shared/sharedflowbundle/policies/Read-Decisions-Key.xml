@@ -1,0 +1,1 @@
+<KeyValueMapOperations name="Read-Decisions-Key" mapIdentifier="decisions-runtime"><Scope>environment</Scope><Get assignTo="private.decisions.key" index="1"><Key><Parameter>api-key</Parameter></Key></Get></KeyValueMapOperations>

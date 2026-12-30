@@ -1,0 +1,8 @@
+<AssignMessage name="Fix-Target">
+    <Remove><Headers>
+        <Header name="Authorization"/><Header name="X-Goog-Api-Key"/>
+        <Header name="X-Goog-User-Project"/><Header name="X-Server-Timeout"/>
+    </Headers><QueryParams><QueryParam name="key"/></QueryParams></Remove>
+    <AssignVariable><Name>target.copy.pathsuffix</Name><Value>false</Value></AssignVariable>
+    <AssignTo createNew="false" type="request"/>
+</AssignMessage>

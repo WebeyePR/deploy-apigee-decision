@@ -1,0 +1,3 @@
+<TargetEndpoint name="default">
+<PreFlow name="PreFlow"><Request><Step><Name>Fix-Target</Name></Step></Request><Response /></PreFlow>
+<HTTPTargetConnection><Properties><Property name="response.streaming.enabled">true</Property></Properties><Authentication><GoogleAccessToken><Scopes><Scope>https://www.googleapis.com/auth/cloud-platform</Scope></Scopes></GoogleAccessToken></Authentication><LoadBalancer><Server name="vertex-ai-global" /></LoadBalancer><Path>/v1</Path></HTTPTargetConnection></TargetEndpoint>
