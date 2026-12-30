@@ -44,6 +44,15 @@ class Audit(unittest.TestCase):
 
         with patch.object(g, "api", read):
             g.reuse_guard("inventory")
+            inst = data["/instances/instance"]
+            with patch.dict(inst, consumerAcceptList=["other"]), patch.object(g, "gc", return_value={"projectNumber": "123"}):
+                with self.assertRaises(SystemExit):
+                    g.reuse_guard("inventory")
+            envs = ["env-" + str(i) for i in range(5)]
+            with patch.dict(self.org, environments=envs), patch.dict(data, {
+                "/environments/" + n: {"type": "INTERMEDIATE"} for n in envs
+            }), self.assertRaises(SystemExit):
+                g.reuse_guard("inventory")
             for stage in ("org", "instance", "publish", "attach-instance", "group"):
                 with self.assertRaises(SystemExit):
                     g.reuse_guard(stage)

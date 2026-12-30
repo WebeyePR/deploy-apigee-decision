@@ -31,7 +31,7 @@ gw plan
 
 适用于用户指定的既有项目，有感、无感各用一份新配置。仅复验旧服务时跳过本节，按[验收指南](verify.md)执行。禁止创建或关闭 GCP 项目、变更结算关系。
 
-1. 获准后运行 discover。让用户确认复用的非对等 PAYG 组织和同区 ACTIVE 实例，核对 [PSC 服务附件](https://docs.cloud.google.com/apigee/docs/reference/apis/apigee/rest/v1/organizations.instances)、允许接入的项目与剩余容量。共用实例仍共享容量和故障风险，不能当成全新项目验收。
+1. 获准后运行 discover。让用户确认复用的非对等 PAYG 组织和同区 ACTIVE 实例，核对 [PSC 服务附件](https://docs.cloud.google.com/apigee/docs/reference/apis/apigee/rest/v1/organizations.instances)、允许接入的项目与剩余容量。[PAYG 每组织最多 5 个 Intermediate 环境](https://docs.cloud.google.com/apigee/docs/api-platform/reference/limits)，按组织计数，两个模式同时保留需两个空位。共用实例仍共享容量和故障风险，不能当成全新项目验收。
 2. 在空白配置中增加 `"reuse": "instance"`，instance 填已确认的实例名。每次选择全新 environment、[独立组域名](https://docs.cloud.google.com/apigee/docs/api-platform/fundamentals/environments-overview#hostnames)、调用和运行账号、VPC、地址段、PSC、DNS、工作目录和 Terraform 状态。无感另配代理域名及证书。旧 CA 池仅在确认签发权限与信任范围后复用。不要变更旧账号、策略或业务流量。
 3. `gw plan` 应省略 org、instance，所有代理和共享流程自动加环境名前缀。后文的代理和共享流程名以计划为准，SWP 导入文件和 Terraform 会同步引用。路径和环境级 KVM 名不变。`gw inventory` 检查组织、实例、环境、组、域名及代理重名。缺 API、权限不足或冲突时先停下。网络、账号、配额与证书另查。环境已建后用原目录 resume，不重跑首装盘点。
 4. 同时规划两种模式时，先按[网络参数表](infrastructure.md)在两个私有目录各填 config.json 和 network.json。付费前执行 `python3 -B scripts/infra.py pair "$EXPLICIT_WORK" "$TRANSPARENT_WORK"`。检查同一实例、附件、独立环境、域名、账号及网段。失败先修正，两套计划串行实施。单模式跳过此步。

@@ -1,6 +1,6 @@
 # 新建隔离基础设施
 
-适合全新、同项目、单区域安装。新建两个服务账号、独立 VPC、普通子网、PSC、私有 DNS 与探针出口规则。无感另建专用子网、SWP、TLS 检查策略和 CA 池签发授权。**不接管既有资源，不修改业务流量。** 已有网络或账号时按安装指南逐项复用，不运行此模板。
+适合全新、同项目、单区域安装。新建两个服务账号、独立 VPC、普通子网、PSC、私有 DNS 与探针出口规则。无感另建专用子网、SWP 和 TLS 检查策略。仅新建 CA 池时由模板管理签发授权。**不接管既有资源，不修改业务流量。** 已有网络或账号时按安装指南逐项复用，不运行此模板。
 
 ## 1. 确认一次，自动取值
 
@@ -15,6 +15,8 @@
 | 仅无感 proxy_subnet、proxy_host | 独立代理专用段，建议 /23，另选受前端证书覆盖的私网域名 |
 | 仅无感 certificate、ca_pool | 同项目同区的前端证书及检查 CA 池短名。核对 SAN、有效期、Network Security 服务代理和证书信任范围 |
 | 仅无感 create_ca | 默认字符串 no，复用含已启用根 CA 的专用池。选 yes 会另建收费 DevOps 池与启用删除保护的根 CA，需明确确认。先核实池名未占用 |
+
+**复用已有池**　先按 [Google SWP 指南](https://docs.cloud.google.com/secure-web-proxy/docs/enable-tls-inspection)核对 Network Security 服务代理、池及继承权限。官方示例使用 `roles/privateca.certificateManager`。仅见 `certificateRequester` 时，不能据此判定有效权限或自动扩权。由池管理员核实签发能力及授权范围，未确认则暂停。已有池的 IAM 不纳入新 Terraform 状态，清理时保留。旧版状态含 issuer 时禁止直接套用新模板，以免计划删除原授权。
 
 账号名、环境、区域和模式从 config.json 获取。确认所有地址段与对等网络、现有路由无冲突。模板仅对带专用标签的 IPv4 探针限制出口。Terraform 创建仅含 [aiplatform.endpoints.predict](https://docs.cloud.google.com/vertex-ai/generative-ai/docs/access-control) 的项目自定义角色，有感授予 runtime，无感授予 caller。该权限覆盖项目内可预测的资源，不限于模型名单。必须确认项目级授权范围且禁止未受管主体模拟这些账号。模板不创建账号密钥，不生成前端证书私钥。
 

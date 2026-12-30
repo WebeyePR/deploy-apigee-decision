@@ -63,7 +63,7 @@ run "dedicated_ca" {
     deployment = merge(var.deployment, { mode = "transparent", create_ca = true, proxy_subnet = "172.23.0.0/23", proxy_host = "proxy.example.test", certificate = "demo-cert", ca_pool = "demo-pool" })
   }
   assert {
-    condition     = google_privateca_ca_pool.inspection[0].tier == "DEVOPS" && google_privateca_certificate_authority.root[0].deletion_protection
+    condition     = length(google_privateca_ca_pool_iam_member.issuer) == 1 && google_privateca_ca_pool.inspection[0].tier == "DEVOPS" && google_privateca_certificate_authority.root[0].deletion_protection
     error_message = "新 CA 必须显式选用并启用删除保护"
   }
 }
@@ -74,7 +74,7 @@ run "reuse_transparent" {
     deployment = merge(var.deployment, { reuse_instance = true, mode = "transparent", proxy_subnet = "172.23.0.0/23", proxy_host = "proxy.example.test", certificate = "demo-cert", ca_pool = "demo-pool" })
   }
   assert {
-    condition     = google_network_services_authz_extension.decision[0].metadata["apigee-extension-processor"] == "demo-transparent-decision"
+    condition     = length(google_privateca_ca_pool_iam_member.issuer) == 0 && google_network_services_authz_extension.decision[0].metadata["apigee-extension-processor"] == "demo-transparent-decision"
     error_message = "隔离试装必须调用本环境的代理"
   }
 }

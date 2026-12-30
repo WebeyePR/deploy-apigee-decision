@@ -295,6 +295,7 @@ def require_org():
         and org.get("disableVpcPeering") is True,
         "仅支持非对等 PAYG X",
     )
+    return org
 
 
 def check_environment(env):
@@ -562,12 +563,26 @@ def provision(stage):
 def reuse_guard(stage, events=()):
     # 复用只允许新增隔离环境。台账缺失时不能认领已有环境。
     check(stage not in ("org", "instance"), "复用模式禁止创建组织或实例")
-    require_org()
+    org = require_org()
     inst = api("/instances/" + C["instance"])
     check(inst.get("state") == "ACTIVE" and inst.get("location") == C["region"]
           and inst.get("serviceAttachment"), "复用实例状态、区域或 PSC 服务附件不符")
     if stage in ("inventory", "decision-test", "environment"):
+        accepted = inst.get("consumerAcceptList")
+        if accepted is not None:
+            check(isinstance(accepted, list) and
+                  (P in accepted or str(gc("projects", "describe", P)["projectNumber"]) in accepted),
+                  "PSC 接入名单未包含本项目，停止并核查，不自动改名单")
+        else:
+            print("未返回接入名单，按同项目默认规则规划，须回读 PSC 连接状态")
         check(api(E, absent=True) is None, "环境已存在，请用原台账 resume")
+        used = 0
+        for name in org.get("environments", []):
+            tier = api("/environments/" + name).get("type")
+            check(tier in ("BASE", "INTERMEDIATE", "COMPREHENSIVE"), "环境档次未知，需核对用量")
+            used += tier == "INTERMEDIATE"
+        print("组织 Intermediate 环境已用", used, "公开上限 5，另核对实际可用容量")
+        check(used < 5, "Intermediate 环境已达公开上限，不自动升级")
     else:
         needed = ["environment", "group", "attach-instance", "attach-group"]
         for key in needed[:needed.index(stage) if stage in needed else len(needed)]:

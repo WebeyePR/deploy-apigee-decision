@@ -8,7 +8,7 @@ resource "google_compute_subnetwork" "proxy" {
 }
 resource "google_privateca_ca_pool_iam_member" "issuer" {
   depends_on = [google_privateca_certificate_authority.root, google_privateca_ca_pool.inspection]
-  count      = local.swp ? 1 : 0
+  count      = local.swp && local.d.create_ca ? 1 : 0
   ca_pool    = local.d.ca_pool
   location   = local.region
   role       = "roles/privateca.certificateManager"
